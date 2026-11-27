@@ -107,7 +107,7 @@ pipeline {
         stage('Smoke Test') {
             steps {
                 bat '''
-                    timeout /t 3 /nobreak > nul
+                    ping -n 4 127.0.0.1 > nul
                     curl -sf http://localhost:%APP_PORT%/status
                     curl -sf http://localhost:%APP_PORT%/ | findstr /C:"Study Planner"
                 '''
