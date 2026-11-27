@@ -1,0 +1,12 @@
+{
+  "name": "mugisha-study-planner",
+  "version": "1.0.0",
+  "description": "Static study-planner page built with Node.js and served by Nginx (Practical Session 5)",
+  "main": "site.js",
+  "scripts": {
+    "build": "node site.js",
+    "test": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml"
+  },
+  "author": "MUGISHA Johnson",
+  "license": "MIT"
+}

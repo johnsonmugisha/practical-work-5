@@ -1,0 +1,93 @@
+# GitHub Actions - Practical Session 5 (Task 4) - MUGISHA Johnson
+name: Release Web Application
+
+on:
+  push:
+    tags: ['v*.*.*']            # e.g. git push origin v1.0.0
+  workflow_dispatch:            # manual run from the Actions tab
+    inputs:
+      version:
+        description: 'Version to release (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write               # needed to create the GitHub Release
+  packages: write               # needed to push to ghcr.io
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  test-build-release:
+    name: Test, build and release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Work out version and image name
+        id: meta
+        shell: bash
+        run: |
+          VERSION="${{ github.event.inputs.version || github.ref_name }}"
+          IMAGE="${REGISTRY}/$(echo '${{ github.repository_owner }}' | tr 'A-Z' 'a-z')/study-planner"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "image=$IMAGE"     >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION  Image: $IMAGE"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web-app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web-app
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: web-app
+        run: npm test
+
+      - name: Build the site
+        working-directory: web-app
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+        run: npm run build
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # automatic token, no personal secret needed
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: web-app
+          push: true
+          build-args: RELEASE_VERSION=${{ steps.meta.outputs.version }}
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+            ${{ steps.meta.outputs.image }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+
+      - name: Package the built site
+        run: tar -czf study-planner-${{ steps.meta.outputs.version }}.tar.gz -C web-app/public .
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.version }}
+          name: Study Planner ${{ steps.meta.outputs.version }}
+          generate_release_notes: true
+          body: |
+            Docker image: `${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}`
+            Run it: `docker run -p 8080:80 ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}`
+          files: study-planner-${{ steps.meta.outputs.version }}.tar.gz

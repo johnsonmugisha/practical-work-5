@@ -1,0 +1,21 @@
+# Deployment: keeps 2 Pods of the Node.js app running
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nodejs-app-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nodejs-app
+  template:
+    metadata:
+      labels:
+        app: nodejs-app          # same label as the selector above
+    spec:
+      containers:
+        - name: nodejs-app
+          image: my-nodejs-app:latest
+          imagePullPolicy: Never # the image is loaded into Minikube, never pulled
+          ports:
+            - containerPort: 3000

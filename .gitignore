@@ -1,0 +1,8 @@
+node_modules/
+public/
+junit.xml
+docker-login/
+.env
+# kept only on this computer
+screenshots/
+documentation/
