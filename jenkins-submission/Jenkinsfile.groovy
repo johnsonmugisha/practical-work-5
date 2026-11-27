@@ -82,11 +82,13 @@ pipeline {
                 withCredentials([usernamePassword(credentialsId: env.DOCKERHUB_CRED,
                                                   usernameVariable: 'HUB_USER',
                                                   passwordVariable: 'HUB_TOKEN')]) {
+                    // "|| exit /b 1" makes the stage fail if a command fails (a bat block
+                    // otherwise only reports the exit code of its last line)
                     bat '''
                         set DOCKER_CONFIG=%WORKSPACE%\\docker-login
-                        echo %HUB_TOKEN%| docker login --username %HUB_USER% --password-stdin
-                        docker push %IMAGE%:%BUILD_NUMBER%
-                        docker push %IMAGE%:latest
+                        echo %HUB_TOKEN%| docker login --username %HUB_USER% --password-stdin || exit /b 1
+                        docker push %IMAGE%:%BUILD_NUMBER% || exit /b 1
+                        docker push %IMAGE%:latest || exit /b 1
                         docker logout
                     '''
                 }
@@ -98,7 +100,7 @@ pipeline {
                 bat '''
                     docker stop %CONTAINER% 2>nul
                     docker rm %CONTAINER% 2>nul
-                    docker run -d --name %CONTAINER% --restart unless-stopped -p %APP_PORT%:80 %IMAGE%:latest
+                    docker run -d --name %CONTAINER% --restart unless-stopped -p %APP_PORT%:80 %IMAGE%:latest || exit /b 1
                     docker ps --filter "name=%CONTAINER%" --format "{{.Names}}  {{.Image}}  {{.Status}}  {{.Ports}}"
                 '''
             }
@@ -108,8 +110,8 @@ pipeline {
             steps {
                 bat '''
                     ping -n 4 127.0.0.1 > nul
-                    curl -sf http://localhost:%APP_PORT%/status
-                    curl -sf http://localhost:%APP_PORT%/ | findstr /C:"Study Planner"
+                    curl -sf http://localhost:%APP_PORT%/status || exit /b 1
+                    curl -sf http://localhost:%APP_PORT%/ | findstr /C:"Study Planner" || exit /b 1
                 '''
             }
         }
