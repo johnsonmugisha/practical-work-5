@@ -86,7 +86,7 @@ pipeline {
                     // otherwise only reports the exit code of its last line)
                     bat '''
                         set DOCKER_CONFIG=%WORKSPACE%\\docker-login
-                        echo %HUB_TOKEN%| docker login --username %HUB_USER% --password-stdin || exit /b 1
+                        powershell -NoProfile -Command "$env:HUB_TOKEN.Trim() | docker login --username $env:HUB_USER.Trim().ToLower() --password-stdin; exit $LASTEXITCODE" || exit /b 1
                         docker push %IMAGE%:%BUILD_NUMBER% || exit /b 1
                         docker push %IMAGE%:latest || exit /b 1
                         docker logout
